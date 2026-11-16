@@ -66,6 +66,22 @@ const CANVAS_WIDTH = 320;
 const CANVAS_HEIGHT = 240;
 
 /**
+ * Removes the scene's PointerSystem: no pointer input happens in the benchmarks, and in v0.32.0 its graphics hash grid
+ * throws `RangeError: Invalid array length` when a body ends up at a NaN position. Feature detected so older
+ * releases without a PointerSystem still run
+ */
+function disablePointerSystem(ex: Ex, engine: Ex) {
+  const world = engine.currentScene?.world;
+  if (!ex.PointerSystem || typeof world?.get !== 'function' || typeof world?.remove !== 'function') {
+    return;
+  }
+  const pointerSystem = world.get(ex.PointerSystem);
+  if (pointerSystem) {
+    world.remove(pointerSystem);
+  }
+}
+
+/**
  * Pre-1.0 releases (e.g. v0.32.0) are pinned to the DynamicTree broadphase, 1.x engines keep their own default.
  * Engines without `SpatialPartitionStrategy` (before v0.29) only have the dynamic tree anyway
  */
@@ -167,6 +183,7 @@ export async function runStep(ex: Ex, test: BenchTest, options: StepOptions = {}
     extras: {}
   };
   try {
+    disablePointerSystem(ex, engine);
     const setupStart = performance.now();
     await engine.start();
     const ctx: BenchContext = { ex, engine, rng: new ex.Random(1337), frame: -1 };
@@ -224,6 +241,7 @@ export async function runRealtime(ex: Ex, test: BenchTest, durationMs: number): 
     extras: {}
   };
   try {
+    disablePointerSystem(ex, engine);
     await engine.start();
     const ctx: BenchContext = { ex, engine, rng: new ex.Random(1337), frame: -1 };
     await test.setup(ctx);
